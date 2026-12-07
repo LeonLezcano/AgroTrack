@@ -260,15 +260,17 @@ assertThrows(() => {
   });
 }, 'Capa 3.4: Rechaza finalización de labor sin firma del maquinista');
 
-// 29. Reject Completion without Producer Signature
-assertThrows(() => {
-  laborServ.completeLaborOrder({
-    orderId: order2.id,
-    hectaresApplied: 50,
-    operatorSignature: 'sig',
-    producerSignature: null
-  });
-}, 'Capa 3.5: Rechaza finalización de labor sin firma de conformidad del productor');
+// 29. Allow Completion without Producer Signature in Remote / Night Spraying
+const remoteOrder = laborServ.completeLaborOrder({
+  orderId: order2.id,
+  hectaresApplied: 50,
+  operatorSignature: 'data:image/svg+xml;utf8,<svg><path d="M1,1 L50,50"/></svg>',
+  producerSignature: null
+});
+assert(
+  remoteOrder.status === 'completed' && remoteOrder.signatures.producerSignStatus === 'PENDING_REMOTE_CONFORMITY',
+  'Capa 3.5: Permite cierre remoto nocturno sin firma simultánea del productor (PENDING_REMOTE_CONFORMITY)'
+);
 
 // 30. Financial Calculations in USD and ARS
 assert(completedOrder.totalAmountUSD === Math.round(132.5 * 11.5 * 100) / 100, 'Capa 3.6: Importe total de labor en USD calculado con precisión');
@@ -290,7 +292,7 @@ const settlement = campServ.generateCampaignSettlement({
   producerName: prod.name,
   campaignTitle: 'Campaña 2026/2027'
 });
-assert(settlement.totalOrders === 1 && settlement.auditStatus === 'audited_zero_disputes', 'Capa 3.9: Liquidación de campaña agrupa órdenes auditadas con Cero Disputas');
+assert(settlement.totalOrders === 2 && settlement.auditStatus === 'audited_zero_disputes', 'Capa 3.9: Liquidación de campaña agrupa órdenes auditadas con Cero Disputas');
 
 // 34. Settlement Cryptographic Seal
 assert(settlement.settlementHash.length === 64, 'Capa 3.10: Liquidación de campaña sellada criptográficamente');

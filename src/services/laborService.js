@@ -113,10 +113,7 @@ export class LaborService {
       throw new Error('La firma del maquinista / aplicador es obligatoria');
     }
 
-    if (!producerSignature || producerSignature.length < 20) {
-      throw new Error('La firma de conformidad del productor o agrónomo es obligatoria');
-    }
-
+    const hasProducerSig = Boolean(producerSignature && producerSignature.length >= 20);
     const nowIso = new Date().toISOString();
     order.hectaresApplied = appliedHa;
     order.fuelUsedLiters = Number(fuelUsedLiters) || 0;
@@ -126,7 +123,8 @@ export class LaborService {
 
     order.signatures = {
       operatorSignature,
-      producerSignature,
+      producerSignature: hasProducerSig ? producerSignature : null,
+      producerSignStatus: hasProducerSig ? 'SIGNED_IN_FIELD' : 'PENDING_REMOTE_CONFORMITY',
       signerName: String(signerName).trim(),
       signerRole: String(signerRole).trim(),
       signedAt: nowIso
